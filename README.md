@@ -2,6 +2,8 @@
 
 A lightweight, browser-based voice-activated teleprompter that listens to your microphone and automatically scrolls your script as you speak. Works in Chrome and Edge on desktop and Android, and installs as an offline-capable Progressive Web App (PWA).
 
+**Live App:** [https://voice-activated-teleprompter.jacobi-audio.workers.dev/](https://voice-activated-teleprompter.jacobi-audio.workers.dev/)
+
 ## Features
 
 - **Look-Ahead Voice Tracking:** Matches spoken phrases within a tight forward window so repeated words later in your script never trigger false jumps.
