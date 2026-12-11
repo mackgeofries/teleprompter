@@ -1,8 +1,7 @@
-const CACHE_NAME = 'teleprompter-offline-v2';
+const CACHE_NAME = 'teleprompter-offline-v3';
 
 const ASSETS_TO_CACHE = [
   './',
-  './index.html',
   './manifest.json',
   './icon.svg',
   './teleprompter-favicon.ico',
@@ -35,14 +34,27 @@ const ASSETS_TO_CACHE = [
   './fonts.googleapis.com/css/family=Open+Sans_400,600,700,800,300.css'
 ];
 
+// Strip the redirected flag so Chrome accepts cached navigation responses
+async function cleanResponse(response) {
+  if (!response.redirected) return response;
+  const body = await response.blob();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers
+  });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // Cache each file individually so a missing optional asset never aborts the install
       await Promise.allSettled(
         ASSETS_TO_CACHE.map((url) =>
-          fetch(url).then((res) => {
-            if (res.ok) return cache.put(url, res);
+          fetch(url).then(async (res) => {
+            if (res.ok) {
+              const clean = await cleanResponse(res);
+              return cache.put(url, clean);
+            }
           })
         )
       );
@@ -61,23 +73,23 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) return cachedResponse;
 
       return fetch(event.request)
-        .then((networkResponse) => {
-          // Dynamically cache any extra font/asset files fetched during normal use
-          if (networkResponse && networkResponse.ok && event.request.method === 'GET') {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        .then(async (networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            const clean = await cleanResponse(networkResponse.clone());
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clean));
           }
           return networkResponse;
         })
         .catch(() => {
-          // If navigating offline (e.g. launching the PWA icon), always serve index.html
           if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
+            return caches.match('./');
           }
         });
     })
