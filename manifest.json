@@ -1,8 +1,9 @@
 {
+  "id": "/",
   "name": "Voice Activated Teleprompter",
   "short_name": "Teleprompter",
   "description": "Voice-activated teleprompter with look-ahead word tracking and click-to-rewind.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#141414",
@@ -12,7 +13,7 @@
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
