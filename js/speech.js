@@ -185,7 +185,10 @@ var SR = (function () {
         }
 
         recognition.onstart = function () {
-            showStatus(useLocal ? 'Listening (Offline On-Device)...' : 'Listening...', false, false);
+            var offlineNote = (typeof navigator !== 'undefined' && navigator.onLine === false)
+                ? 'Listening (Offline)...'
+                : 'Listening...';
+            showStatus(offlineNote, false, false);
         };
 
         recognition.onend = function () {
@@ -201,18 +204,24 @@ var SR = (function () {
                 showStatus('Mic blocked: Allow Microphone in address bar.', true, true);
                 srRunning = false;
             } else if (event.error === 'network') {
-                // Automatically try on-device offline speech pack if network is down
+                // Only switch to explicit processLocally if standard recognition failed on network
                 if (!triedLocalFallback && 'processLocally' in recognition) {
                     triedLocalFallback = true;
                     try { recognition.abort(); } catch (e) {}
                     launchRecognition(true);
                 } else {
                     srRunning = false;
-                    showStatus('Offline (no speech server).', true, true);
+                    showStatus('Offline speech unavailable.', true, true);
                 }
-            } else if (event.error === 'language-not-supported' && useLocal) {
-                srRunning = false;
-                showStatus('Offline speech pack not installed.', true, true);
+            } else if (event.error === 'language-not-supported') {
+                if (useLocal) {
+                    // Try standard recognition without processLocally flag first
+                    try { recognition.abort(); } catch (e) {}
+                    launchRecognition(false);
+                } else {
+                    srRunning = false;
+                    showStatus('Offline speech pack not installed.', true, true);
+                }
             } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
                 showStatus('Mic error: ' + event.error, true, true);
             }
@@ -261,10 +270,8 @@ var SR = (function () {
 
         srRunning = true;
         triedLocalFallback = false;
-        // Start with on-device recognition immediately if browser reports offline
-        var startOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
-        if (startOffline) triedLocalFallback = true;
-        launchRecognition(startOffline);
+        // Always launch standard recognition first so Chrome uses its local SODA engine natively
+        launchRecognition(false);
     };
 
     var stopSR = function () {
