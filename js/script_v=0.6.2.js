@@ -2,9 +2,37 @@ var initPageSpeed = 35,
 	initFontSize = 60,
 	scrollDelay,
 	timedScrollActive = false,
+	wakeLockSentinel = null,
 	textColor = '#ffffff',
 	backgroundColor = '#141414',
 	timer = $('.clock').timer({ stopVal: 10000 });
+
+async function requestWakeLock() {
+	if (!('wakeLock' in navigator)) return;
+	try {
+		if (!wakeLockSentinel) {
+			wakeLockSentinel = await navigator.wakeLock.request('screen');
+			wakeLockSentinel.addEventListener('release', function () {
+				wakeLockSentinel = null;
+			});
+		}
+	} catch (err) {
+		console.log('Wake Lock request skipped:', err.message);
+	}
+}
+
+function releaseWakeLock() {
+	if (wakeLockSentinel) {
+		wakeLockSentinel.release().catch(function () {});
+		wakeLockSentinel = null;
+	}
+}
+
+document.addEventListener('visibilitychange', function () {
+	if (document.visibilityState === 'visible' && $('body').hasClass('playing')) {
+		requestWakeLock();
+	}
+});
 
 $(function() {
 
@@ -115,40 +143,6 @@ $(function() {
 		}
 	});
 
-	// Listen for FlipX Button Click
-	$('.button.flipx').click(function(){
-		timer.resetTimer();
-
-		if($('.teleprompter').hasClass('flipy'))
-		{
-			$('.teleprompter').removeClass('flipy').toggleClass('flipxy');
-		}
-		else
-		{
-			$('.teleprompter').toggleClass('flipx');
-		}
-	});
-
-	// Listen for FlipY Button Click
-	$('.button.flipy').click(function(){
-		timer.resetTimer();
-
-		if($('.teleprompter').hasClass('flipx'))
-		{
-			$('.teleprompter').removeClass('flipx').toggleClass('flipxy');
-		}
-		else
-		{
-			$('.teleprompter').toggleClass('flipy');
-		}
-
-		if ($('.teleprompter').hasClass('flipy')) {
-			$('article').stop().animate({scrollTop: $(".teleprompter").height() + 100 }, 250, 'swing', function(){ $('article').clearQueue(); });
-		} else {
-			$('article').stop().animate({scrollTop: 0 }, 250, 'swing', function(){ $('article').clearQueue(); });
-		}
-	});
-
 	// Listen for Reset / Rewind Button Click
 	$('.button.reset').click(function(){
 		stop_teleprompter();
@@ -197,9 +191,8 @@ function speed(save_cookie)
 function pageScroll()
 {
 	if (!timedScrollActive) return;
-	var step = ($('.teleprompter').hasClass('flipy')) ? -1 : 1;
-	window.scrollBy(0, step);
-	$('article').scrollTop($('article').scrollTop() + step);
+	window.scrollBy(0, 1);
+	$('article').scrollTop($('article').scrollTop() + 1);
 
 	clearTimeout(scrollDelay);
 	scrollDelay = setTimeout(pageScroll, Math.max(5, initPageSpeed));
@@ -286,6 +279,7 @@ function start_teleprompter()
 	$('header h1, header nav').fadeTo('slow', 0.15);
 	$('.marker, .overlay').fadeIn('slow');
 
+	requestWakeLock();
 	window.timer.startTimer();
 	SR.start();
 }
@@ -295,6 +289,7 @@ function stop_teleprompter()
 	SR.stop();
 	timedScrollActive = false;
 	clearTimeout(scrollDelay);
+	releaseWakeLock();
 	$('#teleprompter').attr('contenteditable', true);
 	$('header h1, header nav').fadeTo('slow', 1);
 	$('.button.play').removeClass('is-playing');
