@@ -3,8 +3,6 @@ var initPageSpeed = 35,
 	scrollDelay,
 	timedScrollActive = false,
 	wakeLockSentinel = null,
-	textColor = '#ffffff',
-	backgroundColor = '#141414',
 	timer = $('.clock').timer({ stopVal: 10000 });
 
 async function requestWakeLock() {
@@ -45,21 +43,6 @@ $(function() {
 		initPageSpeed = $.cookie('teleprompter_speed');
 	}
 
-	if($.cookie('teleprompter_text_color'))
-	{
-		textColor = $.cookie('teleprompter_text_color');
-		$('#text-color').val(textColor);
-		$('#text-color-picker').css('background-color', textColor);
-		$('#teleprompter').css('color', textColor);
-	}
-	if($.cookie('teleprompter_background_color'))
-	{
-		backgroundColor = $.cookie('teleprompter_background_color');
-		$('#background-color').val(backgroundColor);
-		$('#background-color-picker').css('background-color', backgroundColor);
-		$('#teleprompter').css('background-color', backgroundColor);
-	}
-
 	$('#teleprompter').keyup(update_teleprompter);
 	$('body').keydown(navigate);
 
@@ -89,17 +72,6 @@ $(function() {
 		animate: true,
 		slide: function(){ speed(true); },
 		change: function(){ speed(true); }
-	});
-	
-	$('#text-color').change(function(){
-		var color = $(this).val();
-		$('#teleprompter').css('color', color);
-		$.cookie('teleprompter_text_color', color);
-	});
-	$('#background-color').change(function(){
-		var color = $(this).val();
-		$('#teleprompter').css('background-color', color);
-		$.cookie('teleprompter_background_color', color);
 	});
 
 	fontSize(false);
@@ -276,7 +248,6 @@ function start_teleprompter()
 	$('#teleprompter').attr('contenteditable', false);
 	$('body').addClass('playing');
 	$('.button.play').addClass('is-playing');
-	$('header h1, header nav').fadeTo('slow', 0.15);
 	$('.marker, .overlay').fadeIn('slow');
 
 	requestWakeLock();
@@ -291,7 +262,6 @@ function stop_teleprompter()
 	clearTimeout(scrollDelay);
 	releaseWakeLock();
 	$('#teleprompter').attr('contenteditable', true);
-	$('header h1, header nav').fadeTo('slow', 1);
 	$('.button.play').removeClass('is-playing');
 	$('.marker, .overlay').fadeOut('slow');
 	$('body').removeClass('playing');
